@@ -74,7 +74,10 @@ class PortResource extends Resource
                         ->label('الرمز')
                         ->required()
                         ->maxLength(10)
-                        ->unique(ignoreRecord: true)
+                        ->unique(
+                            ignoreRecord: true,
+                            modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule) => $rule->withoutTrashed(),
+                        )
                         ->helperText('مثال: NORTH, SOUTH, KHZ, ABF'),
 
                     Select::make('type')

@@ -72,7 +72,13 @@ class DailyVesselStatusResource extends Resource
                                 ->format('Y-m-d')
                                 ->closeOnDateSelection()
                                 ->required()
-                                ->unique(ignoreRecord: true)
+                                ->unique(
+                                    ignoreRecord: true,
+                                    modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule) => $rule->withoutTrashed(),
+                                )
+                                ->validationMessages([
+                                    'unique' => 'يوجد موقف سفن يومي مسجل مسبقاً لهذا التاريخ. يمكنك تعديله من جدول السجلات.',
+                                ])
                                 ->default(now()),
 
                             Textarea::make('notes')

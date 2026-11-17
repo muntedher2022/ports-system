@@ -65,7 +65,10 @@ class FiscalYearResource extends Resource
                 ->numeric()
                 ->minValue(2020)
                 ->maxValue(2099)
-                ->unique(ignoreRecord: true),
+                ->unique(
+                    ignoreRecord: true,
+                    modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule) => $rule->withoutTrashed(),
+                ),
 
             Toggle::make('is_current')
                 ->label('السنة الحالية')

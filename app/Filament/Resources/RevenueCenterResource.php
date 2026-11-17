@@ -74,7 +74,10 @@ class RevenueCenterResource extends Resource
                         ->label('الرمز')
                         ->required()
                         ->maxLength(20)
-                        ->unique(ignoreRecord: true),
+                        ->unique(
+                            ignoreRecord: true,
+                            modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule) => $rule->withoutTrashed(),
+                        ),
 
                     Select::make('port_id')
                         ->label('الميناء المرتبط (اختياري)')

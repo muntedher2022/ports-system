@@ -73,7 +73,10 @@ class UserResource extends Resource
                         ->label('البريد الإلكتروني')
                         ->email()
                         ->required()
-                        ->unique(ignoreRecord: true)
+                        ->unique(
+                            ignoreRecord: true,
+                            modifyRuleUsing: fn (\Illuminate\Validation\Rules\Unique $rule) => $rule->withoutTrashed(),
+                        )
                         ->maxLength(255),
 
                     TextInput::make('phone')
