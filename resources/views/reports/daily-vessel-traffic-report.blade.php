@@ -339,23 +339,22 @@
             <thead>
                 <tr class="main-th">
                     <th rowspan="2" style="width: 10%;">التاريخ</th>
-                    <th colspan="3" style="width: 18%;">السيطرة البحرية والانتظار</th>
-                    <th colspan="2" style="width: 13%;">الميناء النفطي</th>
-                    <th colspan="5" style="width: 35%;">السفن الراسية في الموانئ والأرصفة</th>
-                    <th rowspan="2" style="width: 11%;">إجمالي السفن<br>الراسية</th>
+                    <th colspan="3" style="width: 19%;">السيطرة البحرية والانتظار</th>
+                    <th colspan="2" style="width: 14%;">الميناء النفطي</th>
+                    <th colspan="4" style="width: 32%;">السفن الراسية في الموانئ والأرصفة</th>
+                    <th rowspan="2" style="width: 12%;">إجمالي السفن<br>الراسية</th>
                     <th rowspan="2" style="width: 13%;">الموقف الإجمالي<br>(راسية + انتظار)</th>
                 </tr>
                 <tr class="sub-th">
-                    <th style="width: 6%;">سفن<br>الدخول</th>
-                    <th style="width: 6%;">سفن<br>المغادرة</th>
-                    <th style="width: 6%;">منطقة الانتظار<br>(مخطاف)</th>
-                    <th style="width: 6.5%;">الميناء<br>النفطي</th>
-                    <th style="width: 6.5%;">منطقة الانتظار</th>
-                    <th style="width: 7%;">أم قصر ش<br>(UMQ-N)</th>
-                    <th style="width: 7%;">أم قصر ج<br>(UMQ-S)</th>
-                    <th style="width: 7%;">خور الزبير<br>(KZ)</th>
-                    <th style="width: 7%;">أبو فلوس<br>(ABF)</th>
-                    <th style="width: 7%;">رصيف الغاز<br>(LPG)</th>
+                    <th style="width: 6.3%;">سفن<br>الدخول</th>
+                    <th style="width: 6.3%;">سفن<br>المغادرة</th>
+                    <th style="width: 6.4%;">منطقة الانتظار<br>(مخطاف)</th>
+                    <th style="width: 7%;">الميناء<br>النفطي</th>
+                    <th style="width: 7%;">منطقة الانتظار</th>
+                    <th style="width: 8%;">أم قصر ش<br>(UMQ-N)</th>
+                    <th style="width: 8%;">أم قصر ج<br>(UMQ-S)</th>
+                    <th style="width: 8%;">خور الزبير<br>(KZ)</th>
+                    <th style="width: 8%;">أبو فلوس<br>(ABF)</th>
                 </tr>
             </thead>
             <tbody>
@@ -372,13 +371,12 @@
                         <td>{{ (int) $r->um_qasr_south }}</td>
                         <td>{{ (int) $r->khor_al_zubair }}</td>
                         <td>{{ (int) $r->abu_flus }}</td>
-                        <td>{{ (int) $r->lpg_berth }}</td>
                         <td class="col-berthed-total">{{ (int) $r->total_berthed }}</td>
                         <td class="col-overall-total">{{ (int) $r->total_overall }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="13" style="padding: 20px; color: #64748b;">لا توجد سجلات مسجلة لهذه الفترة</td>
+                        <td colspan="12" style="padding: 20px; color: #64748b;">لا توجد سجلات مسجلة لهذه الفترة</td>
                     </tr>
                 @endforelse
 
@@ -395,7 +393,6 @@
                         <td>{{ number_format($sums['um_qasr_south']) }}</td>
                         <td>{{ number_format($sums['khor_al_zubair']) }}</td>
                         <td>{{ number_format($sums['abu_flus']) }}</td>
-                        <td>{{ number_format($sums['lpg_berth']) }}</td>
                         <td>{{ number_format($sums['total_berthed']) }}</td>
                         <td style="color: #137333 !important;">{{ number_format($sums['total_overall']) }}</td>
                     </tr>
@@ -412,7 +409,6 @@
                         <td>{{ $averages['um_qasr_south'] }}</td>
                         <td>{{ $averages['khor_al_zubair'] }}</td>
                         <td>{{ $averages['abu_flus'] }}</td>
-                        <td>{{ $averages['lpg_berth'] }}</td>
                         <td style="font-weight: bold; color: #1B365D;">{{ $averages['total_berthed'] }}</td>
                         <td style="font-weight: bold; color: #137333;">{{ $averages['total_overall'] }}</td>
                     </tr>

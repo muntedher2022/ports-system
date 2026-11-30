@@ -49,9 +49,8 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
             'H' => 15, // أم قصر الجنوبي
             'I' => 15, // خور الزبير
             'J' => 14, // أبو فلوس
-            'K' => 14, // رصيف الغاز
-            'L' => 15, // إجمالي الراسية
-            'M' => 18, // الموقف الإجمالي
+            'K' => 15, // إجمالي الراسية
+            'L' => 18, // الموقف الإجمالي
         ];
     }
 
@@ -68,7 +67,7 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
                 $sheet->setShowGridLines(true);
 
                 // ─── 1. ترويسة التقرير (العنوان والفترة) ───
-                $sheet->mergeCells('A2:M2');
+                $sheet->mergeCells('A2:L2');
                 $sheet->setCellValue('A2', 'إحصائية حركة السفن اليومية (في الانتظار والراسية وموقف السيطرة) في الموانئ العراقية');
                 $sheet->getStyle('A2')->applyFromArray([
                     'font' => ['name' => 'Calibri', 'size' => 14, 'bold' => true, 'color' => ['rgb' => '1B365D']],
@@ -76,7 +75,7 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
                 ]);
                 $sheet->getRowDimension(2)->setRowHeight(30);
 
-                $sheet->mergeCells('A3:M3');
+                $sheet->mergeCells('A3:L3');
                 $sheet->setCellValue('A3', "للفترة من {$this->fromDate} لغاية {$this->toDate}");
                 $sheet->getStyle('A3')->applyFromArray([
                     'font' => ['name' => 'Calibri', 'size' => 11, 'bold' => true, 'color' => ['rgb' => '4A5568']],
@@ -99,23 +98,22 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
                 $sheet->setCellValue('E6', "الميناء\nالنفطي");
                 $sheet->setCellValue('F6', "منطقة الانتظار");
 
-                $sheet->mergeCells('G5:K5');
+                $sheet->mergeCells('G5:J5');
                 $sheet->setCellValue('G5', 'السفن الراسية في الموانئ والأرصفة');
 
                 $sheet->setCellValue('G6', "أم قصر الشمالي\n(UMQ-N)");
                 $sheet->setCellValue('H6', "أم قصر الجنوبي\n(UMQ-S)");
                 $sheet->setCellValue('I6', "خور الزبير\n(KZ)");
                 $sheet->setCellValue('J6', "أبو فلوس\n(ABF)");
-                $sheet->setCellValue('K6', "رصيف الغاز\n(LPG)");
+
+                $sheet->mergeCells('K5:K6');
+                $sheet->setCellValue('K5', "إجمالي السفن\nالراسية");
 
                 $sheet->mergeCells('L5:L6');
-                $sheet->setCellValue('L5', "إجمالي السفن\nالراسية");
-
-                $sheet->mergeCells('M5:M6');
-                $sheet->setCellValue('M5', "الموقف الإجمالي\n(راسية + انتظار)");
+                $sheet->setCellValue('L5', "الموقف الإجمالي\n(راسية + انتظار)");
 
                 // تنسيق رؤوس الأعمدة الرئيسية (الصف 5)
-                $sheet->getStyle('A5:M5')->applyFromArray([
+                $sheet->getStyle('A5:L5')->applyFromArray([
                     'font' => ['name' => 'Calibri', 'size' => 11, 'bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1B365D']],
                     'alignment' => [
@@ -126,7 +124,7 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
                 ]);
 
                 // تنسيق الرؤوس الفرعية (الصف 6)
-                $sheet->getStyle('B6:K6')->applyFromArray([
+                $sheet->getStyle('B6:J6')->applyFromArray([
                     'font' => ['name' => 'Calibri', 'size' => 10, 'bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '24497D']],
                     'alignment' => [
@@ -156,11 +154,10 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
                     $sheet->setCellValue("H{$currentRow}", (int) $r->um_qasr_south);
                     $sheet->setCellValue("I{$currentRow}", (int) $r->khor_al_zubair);
                     $sheet->setCellValue("J{$currentRow}", (int) $r->abu_flus);
-                    $sheet->setCellValue("K{$currentRow}", (int) $r->lpg_berth);
 
                     // صيغ الإجمالي لكل يوم مطابقة لملف الإكسل
-                    $sheet->setCellValue("L{$currentRow}", "=SUM(G{$currentRow}:K{$currentRow})");
-                    $sheet->setCellValue("M{$currentRow}", "=SUM(D{$currentRow},L{$currentRow})");
+                    $sheet->setCellValue("K{$currentRow}", "=SUM(G{$currentRow}:J{$currentRow})");
+                    $sheet->setCellValue("L{$currentRow}", "=SUM(D{$currentRow},K{$currentRow})");
 
                     $sheet->getRowDimension($currentRow)->setRowHeight(20);
                     $currentRow++;
@@ -170,7 +167,7 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
 
                 // تنسيق خلايا البيانات
                 if ($endDataRow >= $startDataRow) {
-                    $sheet->getStyle("A{$startDataRow}:M{$endDataRow}")->applyFromArray([
+                    $sheet->getStyle("A{$startDataRow}:L{$endDataRow}")->applyFromArray([
                         'font' => ['name' => 'Calibri', 'size' => 10],
                         'alignment' => [
                             'horizontal' => Alignment::HORIZONTAL_CENTER,
@@ -192,12 +189,12 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
                         'font' => ['bold' => true, 'color' => ['rgb' => 'B45309']],
                     ]);
 
-                    // تمييز عمودي الإجماليات (L و M) بلون خفيف
-                    $sheet->getStyle("L{$startDataRow}:L{$endDataRow}")->applyFromArray([
+                    // تمييز عمودي الإجماليات (K و L) بلون خفيف
+                    $sheet->getStyle("K{$startDataRow}:K{$endDataRow}")->applyFromArray([
                         'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F0F4F8']],
                         'font' => ['bold' => true],
                     ]);
-                    $sheet->getStyle("M{$startDataRow}:M{$endDataRow}")->applyFromArray([
+                    $sheet->getStyle("L{$startDataRow}:L{$endDataRow}")->applyFromArray([
                         'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E6F4EA']],
                         'font' => ['bold' => true, 'color' => ['rgb' => '137333']],
                     ]);
@@ -217,9 +214,8 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
                 $sheet->setCellValue("J{$totalRow}", "=SUM(J{$startDataRow}:J{$endDataRow})");
                 $sheet->setCellValue("K{$totalRow}", "=SUM(K{$startDataRow}:K{$endDataRow})");
                 $sheet->setCellValue("L{$totalRow}", "=SUM(L{$startDataRow}:L{$endDataRow})");
-                $sheet->setCellValue("M{$totalRow}", "=SUM(M{$startDataRow}:M{$endDataRow})");
 
-                $sheet->getStyle("A{$totalRow}:M{$totalRow}")->applyFromArray([
+                $sheet->getStyle("A{$totalRow}:L{$totalRow}")->applyFromArray([
                     'font' => ['name' => 'Calibri', 'size' => 11, 'bold' => true, 'color' => ['rgb' => '0F2D59']],
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E2E8F0']],
                     'alignment' => [
@@ -230,7 +226,7 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
                 $sheet->getRowDimension($totalRow)->setRowHeight(25);
 
                 // تطبيق الحدود (Borders) على كامل الجدول من الصف 5 إلى سطر المجموع
-                $sheet->getStyle("A5:M{$totalRow}")->applyFromArray([
+                $sheet->getStyle("A5:L{$totalRow}")->applyFromArray([
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
@@ -241,7 +237,7 @@ class DailyVesselTrafficExport implements WithColumnWidths, WithEvents, WithStri
 
                 // ─── 5. سطر الملاحظات ───
                 $notesRow = $totalRow + 2;
-                $sheet->mergeCells("A{$notesRow}:M{$notesRow}");
+                $sheet->mergeCells("A{$notesRow}:L{$notesRow}");
                 $defaultNotes = $this->notes ?: "ملاحظة/ الموقف إحصائي تراكمي لحركة السفن الراسية وفي الانتظار صادر عن الشركة العامة لموانئ العراق (GCPI).";
                 $sheet->setCellValue("A{$notesRow}", $defaultNotes);
                 $sheet->getStyle("A{$notesRow}")->applyFromArray([

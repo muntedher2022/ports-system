@@ -27,7 +27,6 @@ class DailyVesselStatus extends Model implements Auditable
         'um_qasr_south',
         'khor_al_zubair',
         'abu_flus',
-        'lpg_berth',
         'control_vessels_in',
         'control_vessels_out',
         'total_berthed',
@@ -48,7 +47,6 @@ class DailyVesselStatus extends Model implements Auditable
         'um_qasr_south' => 'integer',
         'khor_al_zubair' => 'integer',
         'abu_flus' => 'integer',
-        'lpg_berth' => 'integer',
         'control_vessels_in' => 'integer',
         'control_vessels_out' => 'integer',
         'total_berthed' => 'integer',
@@ -64,8 +62,7 @@ class DailyVesselStatus extends Model implements Auditable
             $model->total_berthed = (int) $model->um_qasr_north
                 + (int) $model->um_qasr_south
                 + (int) $model->khor_al_zubair
-                + (int) $model->abu_flus
-                + (int) $model->lpg_berth;
+                + (int) $model->abu_flus;
 
             $model->total_overall = (int) $model->anchorage_waiting + (int) $model->total_berthed;
 

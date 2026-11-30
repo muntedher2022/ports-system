@@ -183,7 +183,6 @@ class ReportPdfController extends Controller
             'um_qasr_south' => $records->sum('um_qasr_south'),
             'khor_al_zubair' => $records->sum('khor_al_zubair'),
             'abu_flus' => $records->sum('abu_flus'),
-            'lpg_berth' => $records->sum('lpg_berth'),
             'total_berthed' => $records->sum('total_berthed'),
             'total_overall' => $records->sum('total_overall'),
         ];
@@ -232,7 +231,6 @@ class ReportPdfController extends Controller
             'um_qasr_south' => $records->sum('um_qasr_south'),
             'khor_al_zubair' => $records->sum('khor_al_zubair'),
             'abu_flus' => $records->sum('abu_flus'),
-            'lpg_berth' => $records->sum('lpg_berth'),
             'total_berthed' => $records->sum('total_berthed'),
             'total_overall' => $records->sum('total_overall'),
         ];

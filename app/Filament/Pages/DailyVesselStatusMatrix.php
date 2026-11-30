@@ -207,7 +207,6 @@ class DailyVesselStatusMatrix extends Page implements HasForms
             'um_qasr_south' => $records->sum('um_qasr_south'),
             'khor_al_zubair' => $records->sum('khor_al_zubair'),
             'abu_flus' => $records->sum('abu_flus'),
-            'lpg_berth' => $records->sum('lpg_berth'),
             'control_vessels_in' => $records->sum('control_vessels_in'),
             'control_vessels_out' => $records->sum('control_vessels_out'),
             'total_berthed' => $records->sum('total_berthed'),
@@ -344,7 +343,6 @@ class DailyVesselStatusMatrix extends Page implements HasForms
                     'um_qasr_south' => (int) ($row[5] ?? 0),
                     'khor_al_zubair' => (int) ($row[6] ?? 0),
                     'abu_flus' => (int) ($row[7] ?? 0),
-                    'lpg_berth' => (int) ($row[8] ?? 0),
                 ]
             );
 

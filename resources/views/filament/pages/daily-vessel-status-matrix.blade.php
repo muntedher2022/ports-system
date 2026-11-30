@@ -518,28 +518,26 @@
                 <thead>
                     <tr class="main-header">
                         <th rowspan="2" style="width: 10%; min-width: 110px;">التاريخ</th>
-                        <th colspan="3" style="width: 18%;">السيطرة البحرية والانتظار</th>
-                        <th colspan="2" style="width: 13%;">الميناء النفطي</th>
-                        <th colspan="5" style="width: 35%;">السفن الراسية في الموانئ والأرصفة</th>
-                        <th rowspan="2" style="width: 11%;">إجمالي السفن<br>الراسية</th>
+                        <th colspan="3" style="width: 19%;">السيطرة البحرية والانتظار</th>
+                        <th colspan="2" style="width: 14%;">الميناء النفطي</th>
+                        <th colspan="4" style="width: 32%;">السفن الراسية في الموانئ والأرصفة</th>
+                        <th rowspan="2" style="width: 12%;">إجمالي السفن<br>الراسية</th>
                         <th rowspan="2" style="width: 13%;">الموقف الإجمالي<br>(راسية + انتظار)</th>
                     </tr>
                     <tr class="sub-header">
-                        <th style="width: 6%;">سفن<br>الدخول</th>
-                        <th style="width: 6%;">سفن<br>المغادرة</th>
-                        <th style="width: 6%;">منطقة الانتظار<br>(مخطاف)</th>
-                        <th style="width: 6.5%;">الميناء<br>النفطي</th>
-                        <th style="width: 6.5%;">منطقة الانتظار</th>
-                        <th style="width: 7%;">أم قصر ش<br><span
+                        <th style="width: 6.3%;">سفن<br>الدخول</th>
+                        <th style="width: 6.3%;">سفن<br>المغادرة</th>
+                        <th style="width: 6.4%;">منطقة الانتظار<br>(مخطاف)</th>
+                        <th style="width: 7%;">الميناء<br>النفطي</th>
+                        <th style="width: 7%;">منطقة الانتظار</th>
+                        <th style="width: 8%;">أم قصر ش<br><span
                                 style="font-size: 0.72rem; opacity: 0.9;">(UMQ-N)</span></th>
-                        <th style="width: 7%;">أم قصر ج<br><span
+                        <th style="width: 8%;">أم قصر ج<br><span
                                 style="font-size: 0.72rem; opacity: 0.9;">(UMQ-S)</span></th>
-                        <th style="width: 7%;">خور الزبير<br><span style="font-size: 0.72rem; opacity: 0.9;">(KZ)</span>
+                        <th style="width: 8%;">خور الزبير<br><span style="font-size: 0.72rem; opacity: 0.9;">(KZ)</span>
                         </th>
-                        <th style="width: 7%;">أبو فلوس<br><span style="font-size: 0.72rem; opacity: 0.9;">(ABF)</span>
+                        <th style="width: 8%;">أبو فلوس<br><span style="font-size: 0.72rem; opacity: 0.9;">(ABF)</span>
                         </th>
-                        <th style="width: 7%;">رصيف الغاز<br><span
-                                style="font-size: 0.72rem; opacity: 0.9;">(LPG)</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -571,13 +569,12 @@
                             <td>{{ (int) $r->um_qasr_south }}</td>
                             <td>{{ (int) $r->khor_al_zubair }}</td>
                             <td>{{ (int) $r->abu_flus }}</td>
-                            <td>{{ (int) $r->lpg_berth }}</td>
                             <td class="col-total-berthed">{{ (int) $r->total_berthed }}</td>
                             <td class="col-total-overall">{{ (int) $r->total_overall }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="13" style="padding: 30px; color: #94a3b8; font-size: 1rem;">
+                            <td colspan="12" style="padding: 30px; color: #94a3b8; font-size: 1rem;">
                                 لا توجد سجلات موقف يومي مسجلة للفترة المحددة (من
                                 {{ \Carbon\Carbon::parse($fromDate)->format('d/m/Y') }} إلى
                                 {{ \Carbon\Carbon::parse($toDate)->format('d/m/Y') }}).<br>
@@ -605,7 +602,6 @@
                             <td>{{ number_format($sums['um_qasr_south']) }}</td>
                             <td>{{ number_format($sums['khor_al_zubair']) }}</td>
                             <td>{{ number_format($sums['abu_flus']) }}</td>
-                            <td>{{ number_format($sums['lpg_berth']) }}</td>
                             <td class="col-total-berthed">{{ number_format($sums['total_berthed']) }}</td>
                             <td class="col-total-overall">{{ number_format($sums['total_overall']) }}</td>
                         </tr>
@@ -625,7 +621,6 @@
                             <td>{{ $avgs['um_qasr_south'] }}</td>
                             <td>{{ $avgs['khor_al_zubair'] }}</td>
                             <td>{{ $avgs['abu_flus'] }}</td>
-                            <td>{{ $avgs['lpg_berth'] }}</td>
                             <td class="col-total-berthed">{{ $avgs['total_berthed'] }}</td>
                             <td class="col-total-overall">{{ $avgs['total_overall'] }}</td>
                         </tr>

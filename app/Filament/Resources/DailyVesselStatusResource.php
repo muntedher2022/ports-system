@@ -143,7 +143,7 @@ class DailyVesselStatusResource extends Resource
                 Section::make('4. السفن الراسية في الموانئ والأرصفة')
                     ->description('عدد السفن الراسية فعلياً على الأرصفة في كل ميناء')
                     ->schema([
-                        Grid::make(5)->schema([
+                        Grid::make(4)->schema([
                             TextInput::make('um_qasr_north')
                                 ->label('أم قصر الشمالي (UMQ-N)')
                                 ->numeric()
@@ -179,15 +179,6 @@ class DailyVesselStatusResource extends Resource
                                 ->required()
                                 ->live(onBlur: true)
                                 ->afterStateUpdated(fn($set, $get) => self::recalculateTotals($set, $get)),
-
-                            TextInput::make('lpg_berth')
-                                ->label('رصيف الغاز (LPG)')
-                                ->numeric()
-                                ->minValue(0)
-                                ->default(0)
-                                ->required()
-                                ->live(onBlur: true)
-                                ->afterStateUpdated(fn($set, $get) => self::recalculateTotals($set, $get)),
                         ]),
                     ]),
 
@@ -201,7 +192,7 @@ class DailyVesselStatusResource extends Resource
                                 ->readOnly()
                                 ->dehydrated()
                                 ->default(0)
-                                ->helperText('مجموع السفن الراسية في الموانئ والأرصفة الخمسة'),
+                                ->helperText('مجموع السفن الراسية في الموانئ الأربعة'),
 
                             TextInput::make('total_overall')
                                 ->label('الموقف الإجمالي (راسية + انتظار)')
@@ -220,8 +211,7 @@ class DailyVesselStatusResource extends Resource
         $berthed = (int) $get('um_qasr_north')
             + (int) $get('um_qasr_south')
             + (int) $get('khor_al_zubair')
-            + (int) $get('abu_flus')
-            + (int) $get('lpg_berth');
+            + (int) $get('abu_flus');
 
         $overall = (int) $get('anchorage_waiting') + $berthed;
 
@@ -292,11 +282,6 @@ class DailyVesselStatusResource extends Resource
 
                 TextColumn::make('abu_flus')
                     ->label('أبو فلوس')
-                    ->alignCenter()
-                    ->sortable(),
-
-                TextColumn::make('lpg_berth')
-                    ->label('رصيف الغاز')
                     ->alignCenter()
                     ->sortable(),
 
