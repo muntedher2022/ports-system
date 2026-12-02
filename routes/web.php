@@ -19,7 +19,7 @@ Route::get('/activities/{activity}', fn ($activity) => redirect()->route('news.s
 
 Route::get('/login', fn () => redirect()->to('/ports/admin/login'))->name('login');
 
-Route::middleware(['auth'])->prefix('admin/reports')->name('admin.reports.')->group(function () {
+Route::middleware(['auth', 'throttle:30,1'])->prefix('admin/reports')->name('admin.reports.')->group(function () {
     Route::get('total-revenue-matrix/pdf', [ReportPdfController::class, 'exportTotalRevenueMatrix'])->name('total-revenue-matrix.pdf');
     Route::get('total-cumulative-capacity/pdf', [ReportPdfController::class, 'exportTotalCumulativeCapacity'])->name('total-cumulative-capacity.pdf');
     Route::get('capacity-comparison/pdf', [ReportPdfController::class, 'exportCapacityComparison'])->name('capacity-comparison.pdf');
@@ -59,19 +59,21 @@ Route::middleware(['auth'])->prefix('admin/templates')->name('admin.templates.')
 });
 
 // ─── مسارات الكتب والمذكرات الرسمية (الإيراد، الطاقة، موقف الحاويات، موقف البضائع) ───
-Route::middleware(['auth'])->prefix('admin/official-letters')->name('admin.official-letters.')->group(function () {
+Route::middleware(['auth', 'throttle:30,1'])->prefix('admin/official-letters')->name('admin.official-letters.')->group(function () {
     Route::get('{type}/preview', [\App\Http\Controllers\OfficialLetterController::class, 'preview'])->name('preview');
     Route::get('{type}/docx', [\App\Http\Controllers\OfficialLetterController::class, 'downloadDocx'])->name('docx');
 });
 
 // المرفقات المحمية للأنشطة
-Route::get('/attachments/{attachment}/stream', [\App\Http\Controllers\ProtectedAttachmentController::class, 'stream'])
-    ->name('attachments.stream');
-Route::get('/attachments/{attachment}/download', [\App\Http\Controllers\ProtectedAttachmentController::class, 'download'])
-    ->name('attachments.download');
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/attachments/{attachment}/stream', [\App\Http\Controllers\ProtectedAttachmentController::class, 'stream'])
+        ->name('attachments.stream');
+    Route::get('/attachments/{attachment}/download', [\App\Http\Controllers\ProtectedAttachmentController::class, 'download'])
+        ->name('attachments.download');
+});
 
 // تقارير الأنشطة PDF
-Route::middleware(['web', 'auth'])->group(function () {
+Route::middleware(['web', 'auth', 'throttle:20,1'])->group(function () {
     Route::get('/reports/periodic-pdf', [\App\Http\Controllers\ActivityReportController::class, 'generatePeriodicPdf'])
         ->name('reports.periodic.pdf');
 

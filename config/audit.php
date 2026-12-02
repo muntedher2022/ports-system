@@ -84,7 +84,11 @@ return [
     |
     */
 
-    'exclude' => [],
+    'exclude' => [
+        'password',
+        'remember_token',
+        'two_factor_secret',
+    ],
 
     /*
     |--------------------------------------------------------------------------

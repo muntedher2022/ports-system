@@ -263,6 +263,7 @@ class ContainerStatusRecordResource extends Resource
                             ->disk('public')
                             ->directory('container-records/excel')
                             ->storeFileNamesIn('excel_file_name')
+                            ->preserveFilenames(false)
                             ->downloadable()
                             ->openable()
                             ->previewable()

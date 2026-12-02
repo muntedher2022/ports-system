@@ -173,6 +173,7 @@ class ActivityForm
                                         return 'activities_attachments/' . $date->format('Y/m/d');
                                     })
                                     ->visibility('private')
+                                    ->preserveFilenames(false)
                                     ->maxSize(15360)
                                     ->columnSpanFull(),
                             ]),

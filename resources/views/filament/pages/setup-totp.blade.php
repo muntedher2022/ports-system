@@ -48,9 +48,9 @@
 
                 <div style="display: flex; justify-content: center; margin-bottom: 16px;">
                     <img
-                        src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={{ urlencode($qrCodeUrl) }}"
+                        src="{{ $qrCodeSvgDataUri }}"
                         alt="QR Code"
-                        style="width:220px; height:220px; border-radius:12px; border:2px solid #c7d2fe;"
+                        style="width:220px; height:220px; border-radius:12px; border:2px solid #c7d2fe; background:#ffffff; padding:6px;"
                     />
                 </div>
 

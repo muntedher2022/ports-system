@@ -172,7 +172,8 @@ class ActivityReportController extends Controller
             'generatedBy' => auth()->user()->name,
         ];
 
-        $filename = 'نشاط_' . str_replace(' ', '_', $activity->title) . '_' . date('Y_m_d') . '.pdf';
+        $safeTitle = preg_replace('/[^\p{Arabic}a-zA-Z0-9_\-]/u', '_', $activity->title);
+        $filename = 'نشاط_' . trim((string) $safeTitle, '_') . '_' . date('Y_m_d') . '.pdf';
 
         return Pdf::view('reports.single-activity', $viewData)
             ->format('a4')

@@ -245,6 +245,8 @@ class DailyVesselStatusMatrix extends Page implements HasForms
                     FileUpload::make('marine_control_file')
                         ->label('اختر ملف ملخص موقف السيطرة البحرية (.xlsx)')
                         ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'])
+                        ->maxSize(20480)
+                        ->preserveFilenames(false)
                         ->disk('local')
                         ->directory('temp_imports')
                         ->required(),
@@ -274,6 +276,8 @@ class DailyVesselStatusMatrix extends Page implements HasForms
                     FileUpload::make('excel_file')
                         ->label('اختر ملف موقف السفن (.xlsx)')
                         ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'])
+                        ->maxSize(20480)
+                        ->preserveFilenames(false)
                         ->disk('local')
                         ->directory('temp_imports')
                         ->required(),

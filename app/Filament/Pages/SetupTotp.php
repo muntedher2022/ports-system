@@ -3,6 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Enums\NavigationGroup;
+use App\Models\User;
+use App\Services\ActivityLogger;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -10,7 +16,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use PragmaRX\Google2FA\Google2FA;
 
 class SetupTotp extends Page implements HasForms
@@ -46,6 +52,8 @@ class SetupTotp extends Page implements HasForms
 
     public string $qrCodeUrl = '';
 
+    public string $qrCodeSvgDataUri = '';
+
     public string $secretKey = '';
 
     public string $encryptedSecret = '';
@@ -55,6 +63,21 @@ class SetupTotp extends Page implements HasForms
     private function getGoogle2FA(): Google2FA
     {
         return new Google2FA;
+    }
+
+    /**
+     * توليد رمز QR محلياً بصيغة SVG بدون إرسال المفتاح السري لأي جهة خارجية
+     */
+    private function generateLocalQrDataUri(string $otpAuthUrl): string
+    {
+        $renderer = new ImageRenderer(
+            new RendererStyle(220, 2),
+            new SvgImageBackEnd
+        );
+        $writer = new Writer($renderer);
+        $svg = $writer->writeString($otpAuthUrl);
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     // خاصية computed للمفتاح المعروض للمستخدم
@@ -110,6 +133,7 @@ class SetupTotp extends Page implements HasForms
                 $user->email,
                 $secret
             );
+            $this->qrCodeSvgDataUri = $this->generateLocalQrDataUri($this->qrCodeUrl);
         }
     }
 
@@ -132,6 +156,19 @@ class SetupTotp extends Page implements HasForms
     public function enable(): void
     {
         $user = auth()->user();
+        $throttleKey = 'setup-totp:'.($user?->id ?? 'guest').'|'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            Notification::make()
+                ->title('تم تجاوز الحد المسموح للمحاولات')
+                ->body("يرجى الانتظار {$seconds} ثانية قبل المحاولة مجدداً.")
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $google2fa = $this->getGoogle2FA();
 
         // استخراج الكود إما من حالة الفورم أو من الخاصية مباشرة
@@ -163,23 +200,23 @@ class SetupTotp extends Page implements HasForms
             return;
         }
 
-        $expectedOtp = $google2fa->getCurrentOtp($secret);
-        Log::info("TOTP verification: user={$user->email}, entered={$code}, expected_now={$expectedOtp}");
-
-        // نافذة 8 خطوات = ±4 دقائق تسامح في فارق التوقيت بين الهاتف والسيرفر
-        $valid = $google2fa->verifyKey($secret, $code, 8);
+        // نافذة خطوتين (±1 دقيقة) للأمان
+        $valid = $google2fa->verifyKey($secret, $code, 2);
 
         if ($valid) {
+            RateLimiter::clear($throttleKey);
+
             // حفظ وتأكيد المفتاح
             $user->forceFill([
                 'is_totp_required' => true,
                 'two_factor_confirmed_at' => now(),
             ])->save();
 
+            session()->regenerate();
             session(['totp_verified' => true]);
             session()->forget('totp_setup_secret');
 
-            Log::info("TOTP enabled successfully for user: {$user->email}");
+            ActivityLogger::log('2fa_enabled', 'تم تفعيل وربط المصادقة الثنائية (TOTP)', User::class, $user->id);
 
             Notification::make()
                 ->title('✅ تم تفعيل المصادقة الثنائية بنجاح!')
@@ -191,11 +228,12 @@ class SetupTotp extends Page implements HasForms
 
             return;
         } else {
-            Log::warning("TOTP failed for {$user->email}: entered '{$code}' but current expected is '{$expectedOtp}'");
+            RateLimiter::hit($throttleKey, 300);
+            ActivityLogger::log('2fa_setup_failed', 'محاولة فاشلة لتأكيد إعداد المصادقة الثنائية (TOTP)', User::class, $user->id);
 
             Notification::make()
                 ->title('رمز غير صحيح')
-                ->body("الرمز الذي أدخلته ({$code}) غير مطابق أو انتهت صلاحيته. تأكد من ضبط ساعة الهاتف تلقائياً واختيار الحساب المطابق في التطبيق.")
+                ->body('الرمز الذي أدخلته غير مطابق أو انتهت صلاحيته. تأكد من ضبط ساعة الهاتف تلقائياً واختيار الحساب المطابق في التطبيق.')
                 ->danger()
                 ->send();
         }
@@ -204,12 +242,24 @@ class SetupTotp extends Page implements HasForms
     public function disable(): void
     {
         $user = auth()->user();
+
+        if ($user->isTotpRequired() && ! $user->isGeneralManager()) {
+            Notification::make()
+                ->title('غير مسموح')
+                ->body('المصادقة الثنائية إلزامية لحسابك من قِبل الإدارة ولا يمكن تعطيلها يدوياً.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $user->forceFill([
             'two_factor_secret' => null,
             'two_factor_confirmed_at' => null,
         ])->save();
 
         session()->forget('totp_setup_secret');
+        ActivityLogger::log('2fa_disabled', 'تم تعطيل المصادقة الثنائية (TOTP)', User::class, $user->id);
 
         $google2fa = $this->getGoogle2FA();
         $secret = $google2fa->generateSecretKey();
@@ -222,6 +272,7 @@ class SetupTotp extends Page implements HasForms
             $user->email,
             $secret
         );
+        $this->qrCodeSvgDataUri = $this->generateLocalQrDataUri($this->qrCodeUrl);
         $this->isEnabled = false;
         $this->code = '';
 

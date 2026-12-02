@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -19,6 +21,17 @@ class User extends Authenticatable implements Auditable, FilamentUser
     use HasFactory, HasRoles, Notifiable, SoftDeletes;
 
     use \OwenIt\Auditing\Auditable;
+
+    /**
+     * استثناء الحقول الحساسة من سجل التدقيق (Audits)
+     *
+     * @var array<int, string>
+     */
+    protected $auditExclude = [
+        'password',
+        'remember_token',
+        'two_factor_secret',
+    ];
 
     protected $fillable = [
         'name',
@@ -37,6 +50,33 @@ class User extends Authenticatable implements Auditable, FilamentUser
         'remember_token',
         'two_factor_secret',
     ];
+
+    protected static function booted(): void
+    {
+        // عند تغيير كلمة المرور: إبطال جميع الجلسات والرموز القديمة للمستخدم فوراً
+        static::updated(function (self $user) {
+            if ($user->wasChanged('password')) {
+                try {
+                    if (Schema::hasTable('sessions')) {
+                        $query = DB::table('sessions')->where('user_id', $user->id);
+                        if (auth()->id() === $user->id && session()->getId()) {
+                            $query->where('id', '!=', session()->getId());
+                        }
+                        $query->delete();
+                    }
+
+                    if (Schema::hasTable('personal_access_tokens')) {
+                        DB::table('personal_access_tokens')
+                            ->where('tokenable_id', $user->id)
+                            ->where('tokenable_type', self::class)
+                            ->delete();
+                    }
+                } catch (\Throwable $e) {
+                    // لا نوقف الحفظ في حال عدم توفر جدول الجلسات في بيئة الاختبار
+                }
+            }
+        });
+    }
 
     protected function casts(): array
     {

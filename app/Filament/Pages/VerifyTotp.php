@@ -2,13 +2,15 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\User;
+use App\Services\ActivityLogger;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use PragmaRX\Google2FA\Google2FA;
 
 class VerifyTotp extends Page implements HasForms
@@ -85,6 +87,18 @@ class VerifyTotp extends Page implements HasForms
     public function verify(): void
     {
         $user = auth()->user();
+        $throttleKey = 'verify-totp:'.($user?->id ?? 'guest').'|'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            Notification::make()
+                ->title('تم تجاوز الحد المسموح للمحاولات')
+                ->body("يرجى الانتظار {$seconds} ثانية قبل المحاولة مجدداً.")
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         $formData = [];
         try {
@@ -108,15 +122,16 @@ class VerifyTotp extends Page implements HasForms
 
         $google2fa = new Google2FA;
         $secret = decrypt($user->two_factor_secret);
-        $expectedOtp = $google2fa->getCurrentOtp($secret);
 
-        Log::info("VerifyTotp Login attempt for {$user->email}: input={$code}, expected_now={$expectedOtp}");
-
-        // نافذة 8 خطوات = ±4 دقائق تسامح
-        $valid = $google2fa->verifyKey($secret, $code, 8);
+        // نافذة خطوتين (±1 دقيقة) للأمان ومنع إعادة استخدام الرموز القديمة
+        $valid = $google2fa->verifyKey($secret, $code, 2);
 
         if ($valid) {
+            RateLimiter::clear($throttleKey);
+            session()->regenerate();
             session(['totp_verified' => true]);
+
+            ActivityLogger::log('2fa_verified', 'تم التحقق الثنائي بنجاح عبر تطبيق المصادقة (TOTP)', User::class, $user->id);
 
             Notification::make()
                 ->title('تم التحقق بنجاح')
@@ -126,12 +141,13 @@ class VerifyTotp extends Page implements HasForms
 
             redirect()->to(filament()->getPanel('admin')->getUrl());
         } else {
+            RateLimiter::hit($throttleKey, 300);
             $this->code = '';
-            Log::warning("VerifyTotp failed for {$user->email}: input={$code}, expected_now={$expectedOtp}");
+            ActivityLogger::log('2fa_failed', 'محاولة فاشلة للتحقق الثنائي عبر تطبيق المصادقة (TOTP)', User::class, $user->id);
 
             Notification::make()
                 ->title('رمز غير صحيح')
-                ->body("الرمز الذي أدخلته ({$code}) غير صحيح أو انتهت صلاحيته. يرجى التأكد من الرمز والمحاولة مجدداً.")
+                ->body('الرمز الذي أدخلته غير صحيح أو انتهت صلاحيته. يرجى التأكد من الرمز والمحاولة مجدداً.')
                 ->danger()
                 ->send();
         }

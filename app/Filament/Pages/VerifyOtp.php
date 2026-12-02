@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Licensing\LicensingService;
+use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\AdminOtpService;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -10,6 +12,7 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\RateLimiter;
 use PragmaRX\Google2FA\Google2FA;
 
 class VerifyOtp extends Page implements HasForms
@@ -119,6 +122,20 @@ class VerifyOtp extends Page implements HasForms
 
     public function verify()
     {
+        $user = auth()->user();
+        $throttleKey = 'verify-otp:'.($user?->id ?? 'guest').'|'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            Notification::make()
+                ->title('تم تجاوز الحد المسموح للمحاولات')
+                ->body("يرجى الانتظار {$seconds} ثانية قبل المحاولة مجدداً.")
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $code = trim((string) $this->code);
         if (empty($code)) {
             Notification::make()
@@ -129,8 +146,6 @@ class VerifyOtp extends Page implements HasForms
 
             return;
         }
-
-        $user = auth()->user();
 
         // 1. التحقق عبر تطبيق المصادقة (TOTP)
         if ($this->method === 'totp') {
@@ -147,17 +162,21 @@ class VerifyOtp extends Page implements HasForms
             try {
                 $google2fa = new Google2FA;
                 $secret = decrypt($user->two_factor_secret);
-                // نافذة 8 خطوات = ±4 دقائق تسامح
-                $valid = $google2fa->verifyKey($secret, $code, 8);
+                $valid = $google2fa->verifyKey($secret, $code, 2);
             } catch (\Exception $e) {
                 $valid = false;
             }
 
             if ($valid) {
+                RateLimiter::clear($throttleKey);
+                session()->regenerate();
+                session()->forget(['admin_otp', 'admin_otp_expires']);
                 session([
                     'admin_otp_verified' => true,
                     'totp_verified' => true,
                 ]);
+
+                ActivityLogger::log('2fa_verified', 'تم التحقق الثنائي بنجاح عبر تطبيق المصادقة (TOTP)', User::class, $user->id);
 
                 Notification::make()
                     ->title('تم التحقق بنجاح')
@@ -167,6 +186,9 @@ class VerifyOtp extends Page implements HasForms
 
                 return redirect()->to(filament()->getPanel('admin')->getUrl());
             }
+
+            RateLimiter::hit($throttleKey, 300);
+            ActivityLogger::log('2fa_failed', 'محاولة فاشلة للتحقق الثنائي عبر تطبيق المصادقة (TOTP)', User::class, $user->id);
 
             Notification::make()
                 ->title('رمز تطبيق المصادقة غير صحيح')
@@ -191,11 +213,16 @@ class VerifyOtp extends Page implements HasForms
             return;
         }
 
-        if ($code === (string) $sessionOtp) {
+        if (hash_equals((string) $sessionOtp, $code)) {
+            RateLimiter::clear($throttleKey);
+            session()->regenerate();
+            session()->forget(['admin_otp', 'admin_otp_expires']);
             session([
                 'admin_otp_verified' => true,
                 'totp_verified' => true,
             ]);
+
+            ActivityLogger::log('2fa_verified', 'تم التحقق الثنائي بنجاح عبر رمز OTP', User::class, $user?->id);
 
             Notification::make()
                 ->title('تم التحقق بنجاح')
@@ -205,6 +232,9 @@ class VerifyOtp extends Page implements HasForms
 
             return redirect()->to(filament()->getPanel('admin')->getUrl());
         }
+
+        RateLimiter::hit($throttleKey, 300);
+        ActivityLogger::log('2fa_failed', 'محاولة فاشلة للتحقق الثنائي عبر رمز OTP', User::class, $user?->id);
 
         Notification::make()
             ->title('رمز خاطئ')
@@ -216,6 +246,19 @@ class VerifyOtp extends Page implements HasForms
     public function resend()
     {
         $user = auth()->user();
+        $resendKey = 'resend-otp:'.($user?->id ?? 'guest').'|'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($resendKey, 3)) {
+            $seconds = RateLimiter::availableIn($resendKey);
+            Notification::make()
+                ->title('تم تجاوز الحد المسموح لإعادة الإرسال')
+                ->body("يرجى الانتظار {$seconds} ثانية قبل طلب رمز جديد.")
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         if (! $user || (empty($user->email) && empty($user->phone))) {
             Notification::make()
                 ->title('خطأ في إرسال الرمز')
@@ -225,6 +268,8 @@ class VerifyOtp extends Page implements HasForms
 
             return;
         }
+
+        RateLimiter::hit($resendKey, 300);
 
         $result = AdminOtpService::generateAndSend($user, request()->ip(), force: true);
 

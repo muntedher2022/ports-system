@@ -53,6 +53,12 @@ class RevenueRecord extends Model implements Auditable
 
     protected static function booted(): void
     {
+        static::saving(function (RevenueRecord $record) {
+            // منع حفظ قيم إيراد سالبة (حماية منطق العمل)
+            $record->gross_revenue = max(0, (float) $record->gross_revenue);
+            $record->net_revenue = max(0, (float) $record->net_revenue);
+        });
+
         static::saved(function (RevenueRecord $record) {
             $record->syncToMonthlyPortRecord();
         });

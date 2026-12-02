@@ -67,18 +67,18 @@ class AdminOtpService
             return ['success' => false, 'reason' => 'channel_mismatch'];
         }
 
-        // توليد رمز جديد 6 أرقام وصلاحية 5 دقائق
-        $otp = mt_rand(100000, 999999);
+        // توليد رمز جديد آمن تشفيرياً من 6 أرقام وصلاحية 5 دقائق
+        $otp = random_int(100000, 999999);
         $expiresAt = now()->addMinutes(5);
 
         session([
-            'admin_otp' => $otp,
+            'admin_otp' => (string) $otp,
             'admin_otp_expires' => $expiresAt,
             'admin_otp_channel' => $channel,
             'admin_otp_dispatched_at' => now()->timestamp,
         ]);
 
-        Log::info("AdminOtpService: Generated OTP for user={$user->email}, phone={$user->phone}, channel={$channel}, force=".($force ? 'yes' : 'no'));
+        Log::info("AdminOtpService: Generated OTP for user_id={$user->id}, channel={$channel}");
 
         $sentChannels = [];
         $clientIp = $ip ?: request()->ip();
@@ -124,7 +124,6 @@ class AdminOtpService
         return [
             'success' => ! empty($sentChannels),
             'channels' => $sentChannels,
-            'otp' => $otp,
         ];
     }
 }

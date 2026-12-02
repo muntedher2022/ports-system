@@ -29,10 +29,11 @@ class ProtectedAttachmentController extends Controller
         }
 
         $mimeType = $attachment->file_type ?: mime_content_type($fullPath) ?: 'application/octet-stream';
+        $isConfidential = (bool) ($attachment->activity && $attachment->activity->is_confidential);
 
         return response()->file($fullPath, [
             'Content-Type' => $mimeType,
-            'Cache-Control' => 'public, max-age=86400',
+            'Cache-Control' => $isConfidential ? 'private, no-store, no-cache, must-revalidate' : 'public, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
@@ -54,10 +55,12 @@ class ProtectedAttachmentController extends Controller
             abort(404, 'الملف المطلوب غير موجود على الخادم');
         }
 
-        $downloadName = $attachment->file_name ?: basename($fullPath);
+        $downloadName = basename($attachment->file_name ?: basename($fullPath));
+        $downloadName = preg_replace('/[^\p{Arabic}a-zA-Z0-9._\- ]/u', '_', $downloadName);
 
         return response()->download($fullPath, $downloadName, [
             'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 }

@@ -30,6 +30,10 @@ class ArabicSearchHelper
      */
     public static function sqlColumn(string $column): string
     {
+        if (! preg_match('/^[a-zA-Z0-9_.]+$/', $column)) {
+            throw new \InvalidArgumentException("Invalid SQL column identifier: {$column}");
+        }
+
         return "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE({$column}, 'أ', 'ا'), 'إ', 'ا'), 'آ', 'ا'), 'ة', 'ه'), 'ى', 'ي')";
     }
 

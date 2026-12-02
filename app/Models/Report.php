@@ -6,5 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Report extends Model
 {
-    protected $guarded = [];
+    /**
+     * نموذج افتراضي لتصنيف سجلات التدقيق فقط - لا يسمح بالتعيين الجماعي
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [];
 }

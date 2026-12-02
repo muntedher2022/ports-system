@@ -261,6 +261,7 @@ class CargoStatusRecordResource extends Resource
                             ->disk('public')
                             ->directory('cargo-records/excel')
                             ->storeFileNamesIn('excel_file_name')
+                            ->preserveFilenames(false)
                             ->downloadable()
                             ->openable()
                             ->previewable()

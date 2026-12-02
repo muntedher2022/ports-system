@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Block direct access to hidden files/folders (.env, .git, .htaccess, etc.) and backup/log files
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+    RewriteRule \.(env|git|sql|sqlite|bak|log|ini|sh|md|lock)$ - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -22,4 +26,9 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
 </IfModule>

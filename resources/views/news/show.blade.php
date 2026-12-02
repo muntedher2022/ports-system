@@ -500,7 +500,9 @@
                             src="{{ $mainImg->base64_data_uri }}"
                             alt="{{ $activity->title }}"
                             class="article-featured-img"
-                            onclick="openLightbox('{{ $mainImg->base64_data_uri }}', '{{ $mainImg->caption ?: $activity->title }}')"
+                            data-src="{{ $mainImg->base64_data_uri }}"
+                            data-caption="{{ $mainImg->caption ?: $activity->title }}"
+                            onclick="openLightbox(this.dataset.src, this.dataset.caption)"
                         >
                     </div>
                     @if(filled($mainImg->caption))
@@ -542,7 +544,9 @@
                             @if($galleryImg->base64_data_uri)
                                 <div
                                     class="gallery-thumb-card"
-                                    onclick="openLightbox('{{ $galleryImg->base64_data_uri }}', '{{ $galleryImg->caption ?: $activity->title }}')"
+                                    data-src="{{ $galleryImg->base64_data_uri }}"
+                                    data-caption="{{ $galleryImg->caption ?: $activity->title }}"
+                                    onclick="openLightbox(this.dataset.src, this.dataset.caption)"
                                     title="انقر لتكبير الصورة"
                                 >
                                     <div class="gallery-thumb-box">

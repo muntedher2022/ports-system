@@ -1,0 +1,17 @@
+# حماية إضافية في حال تم توجيه خادم الويب خطأً إلى المجلد الجذري بدلاً من public/
+Options -Indexes
+
+<FilesMatch "^\.|(composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|USERS_CREDENTIALS\.md|CONTEXT\.md|README\.md)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(\.git|\.env|storage|vendor|database|config|bootstrap|app|routes|tests)(/|$) - [F,L,NC]
+</IfModule>

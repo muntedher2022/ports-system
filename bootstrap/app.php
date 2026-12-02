@@ -12,12 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->redirectTo(
-            guests: '/admin/login',
-            users: '/admin'
+            guests: '/ports/admin/login',
+            users: '/ports/admin'
         );
+        $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
         $middleware->append(\App\Licensing\VerifyLicenseMiddleware::class);
         $middleware->validateCsrfTokens(except: ['api/license/*']);
-        //
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
