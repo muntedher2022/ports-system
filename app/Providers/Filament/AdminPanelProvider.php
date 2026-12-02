@@ -46,6 +46,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->brandName('نظام إدارة الطاقة الإنتاجية')
             ->brandLogo(null)
+            ->defaultAvatarProvider(\App\Filament\AvatarProviders\LocalAvatarProvider::class)
             // دعم RTL
             ->font('IBM Plex Sans Arabic', provider: GoogleFontProvider::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

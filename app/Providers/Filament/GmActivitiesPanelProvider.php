@@ -30,6 +30,7 @@ class GmActivitiesPanelProvider extends PanelProvider
             ->brandLogo(new \Illuminate\Support\HtmlString('<div style="display:flex;align-items:center;gap:10px;"><img src="/images/logo.png" style="height:36px;width:auto;object-fit:contain;" alt="شعار الشركة العامة لموانئ العراق"/><span style="font-weight:800;font-size:1.05rem;color:inherit;white-space:nowrap;">نشاطات المدير العام</span></div>'))
             ->brandLogoHeight('2.5rem')
             ->favicon('/images/logo.png')
+            ->defaultAvatarProvider(\App\Filament\AvatarProviders\LocalAvatarProvider::class)
             ->colors([
                 'primary' => Color::Blue,
                 'gray' => Color::Slate,
