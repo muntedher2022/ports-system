@@ -2,7 +2,6 @@
 
 namespace App\Filament\GmActivities\Resources\Activities\Schemas;
 
-use App\Models\Activity;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;

@@ -15,11 +15,16 @@ class HardwareFingerprint
             return self::$cachedHwid;
         }
 
+        // البصمة المخزنة مؤقتاً مرتبطة بمفتاح الجهاز الحالي، فإذا نُسخ المشروع لجهاز آخر يُعاد حسابها
         $cacheFile = storage_path('app/.hwid');
+        $machineKey = self::machineKey();
         if (file_exists($cacheFile)) {
-            $saved = trim((string) @file_get_contents($cacheFile));
-            if (! empty($saved) && str_starts_with($saved, 'HWID-')) {
-                return self::$cachedHwid = $saved;
+            $saved = json_decode((string) @file_get_contents($cacheFile), true);
+            if (is_array($saved)
+                && isset($saved['hwid'], $saved['machine'])
+                && str_starts_with($saved['hwid'], 'HWID-')
+                && hash_equals($saved['machine'], $machineKey)) {
+                return self::$cachedHwid = $saved['hwid'];
             }
         }
 
@@ -44,9 +49,42 @@ class HardwareFingerprint
         // تحويل الـ hash إلى صيغة HWID-XXXX-XXXX-XXXX-XXXX
         $formatted = 'HWID-'.implode('-', str_split(strtoupper(substr($hash, 0, 16)), 4));
 
-        @file_put_contents($cacheFile, $formatted);
+        @file_put_contents($cacheFile, json_encode(['hwid' => $formatted, 'machine' => $machineKey]));
 
         return self::$cachedHwid = $formatted;
+    }
+
+    private static ?string $cachedMachineKey = null;
+
+    /**
+     * مفتاح سريع يميّز الجهاز الحالي (يُستخدم لربط الذاكرة المؤقتة بالجهاز وليس كبصمة الترخيص).
+     */
+    public static function machineKey(): string
+    {
+        if (self::$cachedMachineKey !== null) {
+            return self::$cachedMachineKey;
+        }
+
+        $parts = [(string) gethostname(), (string) php_uname('n')];
+
+        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+            $parts[] = (string) getenv('COMPUTERNAME');
+            if (function_exists('shell_exec')) {
+                $out = (string) @shell_exec('reg query "HKLM\\SOFTWARE\\Microsoft\\Cryptography" /v MachineGuid 2>nul');
+                if (preg_match('/MachineGuid\s+REG_SZ\s+([0-9a-fA-F-]+)/', $out, $m)) {
+                    $parts[] = strtolower($m[1]);
+                }
+            }
+        } else {
+            foreach (['/etc/machine-id', '/var/lib/dbus/machine-id'] as $file) {
+                if (is_readable($file)) {
+                    $parts[] = trim((string) @file_get_contents($file));
+                    break;
+                }
+            }
+        }
+
+        return self::$cachedMachineKey = hash('sha256', implode('|', $parts));
     }
 
     /**

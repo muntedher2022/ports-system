@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\ActivityAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ProtectedAttachmentController extends Controller

@@ -77,7 +77,8 @@ EOD;
 
         // فحص الذاكرة المؤقتة السريعة إذا كان الملف لم يتغير
         $fileMtime = @filemtime($licenseFile);
-        $cacheKey = 'lic_check_'.$fileMtime;
+        // ربط نتيجة الفحص المخزنة بالجهاز الحالي حتى لا تُستخدم نتيجة جهاز آخر عند نسخ المشروع أو قاعدة البيانات
+        $cacheKey = 'lic_check_'.$fileMtime.'_'.substr(HardwareFingerprint::machineKey(), 0, 16);
 
         if (function_exists('cache')) {
             try {

@@ -1,10 +1,7 @@
 <?php
 
-use App\Exports\PortRecordTemplateExport;
-use App\Exports\RevenueRecordTemplateExport;
 use App\Http\Controllers\ReportPdfController;
 use Illuminate\Support\Facades\Route;
-use Maatwebsite\Excel\Facades\Excel;
 
 // ─── البوابة الإخبارية والواجهة الأمامية الرسمية (Front-end) ───
 Route::get('/', [\App\Http\Controllers\NewsController::class, 'index'])->name('news.index');

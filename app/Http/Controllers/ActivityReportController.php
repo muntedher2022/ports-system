@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Activity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Spatie\LaravelPdf\Facades\Pdf;
 
 class ActivityReportController extends Controller
