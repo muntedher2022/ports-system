@@ -84,6 +84,8 @@ Route::middleware(['web', 'auth', 'throttle:20,1'])->group(function () {
 Route::middleware('throttle:20,1')->group(function () {
     Route::match(['get', 'post'], '/api/license/status', [\App\Licensing\LicenseController::class, 'status']);
     Route::post('/api/license/activate', [\App\Licensing\LicenseController::class, 'activate']);
+    Route::post('/api/license/request-activation', [\App\Licensing\LicenseController::class, 'requestActivation']);
+    Route::get('/api/license/request-status', [\App\Licensing\LicenseController::class, 'checkActivationRequest']);
     Route::post('/api/license/request-otp-phone', [\App\Licensing\LicenseController::class, 'requestPhoneOtp']);
     Route::post('/api/license/verify-otp-phone', [\App\Licensing\LicenseController::class, 'verifyPhoneOtp']);
     Route::match(['get', 'post'], '/api/license/reset', [\App\Licensing\LicenseController::class, 'reset']);

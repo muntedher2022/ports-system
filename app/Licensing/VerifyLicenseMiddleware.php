@@ -17,6 +17,8 @@ class VerifyLicenseMiddleware
         $excludedPaths = [
             'api/license/status',
             'api/license/activate',
+            'api/license/request-activation',
+            'api/license/request-status',
             'api/license/request-otp-phone',
             'api/license/verify-otp-phone',
             'api/license/reset',
@@ -297,12 +299,35 @@ class VerifyLicenseMiddleware
 
         <!-- التبويبات -->
         <div class="tabs-nav">
-            <button class="tab-btn active" onclick="switchTab('wa')">📲 تفعيل الواتساب (تلقائي)</button>
-            <button class="tab-btn" onclick="switchTab('manual')">📋 تفعيل يدوي (أوفلاين)</button>
+            <button class="tab-btn active" onclick="switchTab('request')">طلب تفعيل مباشر</button>
+            <button class="tab-btn" onclick="switchTab('wa')">تفعيل الواتساب</button>
+            <button class="tab-btn" onclick="switchTab('manual')">تفعيل يدوي</button>
+        </div>
+
+        <!-- تبويب طلب التفعيل المباشر -->
+        <div id="tab-request" class="tab-content active">
+            <div id="req-form-step">
+                <div class="form-group">
+                    <label>اسم الجهة / المستخدم:</label>
+                    <input type="text" id="req-buyer-input" placeholder="مثال: شعبة المتابعة المركزية">
+                </div>
+                <div class="form-group">
+                    <label>رقم الهاتف (اختياري):</label>
+                    <input type="text" id="req-phone-input" placeholder="مثال: 07700000000" dir="ltr" style="text-align:right;">
+                </div>
+                <button class="btn-action" id="btn-send-request" onclick="sendActivationRequest()">إرسال طلب التفعيل للمطور</button>
+            </div>
+            <div id="req-waiting-step" style="display:none; text-align:center; padding:12px 6px;">
+                <div style="font-size:15px; font-weight:700; color:#38bdf8; margin-bottom:8px;">بانتظار موافقة المطور من لوحة التراخيص...</div>
+                <p style="font-size:12px; color:#94a3b8; margin-bottom:14px; line-height:1.6;">
+                    تم إرسال بصمة هذا الجهاز تلقائياً إلى مدير التراخيص. بمجرد ضغط المطور على «موافقة وتفعيل» سيعمل النظام تلقائياً خلال ثوانٍ.
+                </p>
+                <button class="btn-action" id="btn-check-request" onclick="pollActivationStatus(true)">التحقق الآن من الموافقة</button>
+            </div>
         </div>
 
         <!-- تبويب الواتساب -->
-        <div id="tab-wa" class="tab-content active">
+        <div id="tab-wa" class="tab-content">
             <!-- خطوة 1: إدخال الهاتف -->
             <div id="wa-step-phone">
                 <div class="form-group">
@@ -372,13 +397,78 @@ class VerifyLicenseMiddleware
             document.querySelectorAll(".tab-content").forEach(tab => tab.classList.remove("active"));
             document.getElementById("alert-msg").style.display = "none";
 
-            if (type === 'wa') {
+            if (type === 'request') {
                 document.querySelectorAll(".tab-btn")[0].classList.add("active");
+                document.getElementById("tab-request").classList.add("active");
+            } else if (type === 'wa') {
+                document.querySelectorAll(".tab-btn")[1].classList.add("active");
                 document.getElementById("tab-wa").classList.add("active");
             } else {
-                document.querySelectorAll(".tab-btn")[1].classList.add("active");
+                document.querySelectorAll(".tab-btn")[2].classList.add("active");
                 document.getElementById("tab-manual").classList.add("active");
             }
+        }
+
+        var activeRequestId = null;
+        var activePollTimer = null;
+
+        function sendActivationRequest() {
+            var buyer = document.getElementById("req-buyer-input").value.trim();
+            var phone = document.getElementById("req-phone-input").value.trim();
+            var btn = document.getElementById("btn-send-request");
+
+            if (!buyer) { showAlert("يرجى إدخال اسم الجهة أو المستخدم أولاً."); return; }
+
+            btn.disabled = true;
+            btn.innerText = "جاري إرسال طلب التفعيل...";
+            document.getElementById("alert-msg").style.display = "none";
+
+            fetch('/api/license/request-activation', {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ buyer_name: buyer, phone_number: phone })
+            })
+            .then(res => res.json().then(data => {
+                btn.disabled = false;
+                btn.innerText = "إرسال طلب التفعيل للمطور";
+                if (res.ok && data.status === 'pending') {
+                    activeRequestId = data.request_id || null;
+                    document.getElementById("req-form-step").style.display = "none";
+                    document.getElementById("req-waiting-step").style.display = "block";
+                    showAlert(data.message || "تم إرسال الطلب بنجاح! بانتظار موافقة المطور.", true);
+                    if (activePollTimer) clearInterval(activePollTimer);
+                    activePollTimer = setInterval(function() { pollActivationStatus(false); }, 5000);
+                } else {
+                    showAlert(data.message || "تعذر إرسال طلب التفعيل.");
+                }
+            }))
+            .catch(() => {
+                btn.disabled = false;
+                btn.innerText = "إرسال طلب التفعيل للمطور";
+                showAlert("تعذر الاتصال بالخادم الداخلي للبرنامج.");
+            });
+        }
+
+        function pollActivationStatus(showPendingMsg) {
+            var url = '/api/license/request-status' + (activeRequestId ? ('?request_id=' + encodeURIComponent(activeRequestId)) : '');
+            fetch(url, { headers: { "Accept": "application/json" } })
+            .then(res => res.json().then(data => {
+                if (data.status === 'activated') {
+                    if (activePollTimer) clearInterval(activePollTimer);
+                    showAlert(data.message || "تم تفعيل النظام بنجاح! جاري التشغيل...", true);
+                    setTimeout(function() { window.location.reload(); }, 1500);
+                } else if (data.status === 'rejected') {
+                    if (activePollTimer) clearInterval(activePollTimer);
+                    document.getElementById("req-form-step").style.display = "block";
+                    document.getElementById("req-waiting-step").style.display = "none";
+                    showAlert(data.message || "تم رفض طلب التفعيل من قبل المطور.");
+                } else if (data.status === 'error') {
+                    showAlert(data.message || "حدث خطأ أثناء التفعيل.");
+                } else if (showPendingMsg) {
+                    showAlert(data.message || "الطلب ما زال بانتظار موافقة المطور...", true);
+                }
+            }))
+            .catch(() => { if (showPendingMsg) showAlert("تعذر التحقق من حالة الطلب حالياً."); });
         }
 
         function showAlert(msg, isSuccess = false) {

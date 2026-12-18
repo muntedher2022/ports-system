@@ -205,6 +205,73 @@ class LicenseController extends Controller
      * 3. أو للمدير العام المسجل دخوله.
      * ويُمنع أي موظف عادي أو عابث على الشبكة المحلية من حذف الرخصة والنظام يعمل.
      */
+    public function requestActivation(Request $request)
+    {
+        $buyerName = trim((string) ($request->input('buyer_name') ?: ''));
+        $phone = trim((string) ($request->input('phone_number') ?: ''));
+        if ($buyerName === '') {
+            return response()->json(['status' => 'error', 'message' => 'يرجى إدخال اسم الجهة أو العميل أولاً.'], 422);
+        }
+        $serverUrl = env('LICENSING_SERVER_URL', 'https://license.apps-store.net');
+        $apiUrl = rtrim($serverUrl, '/').'/api/license/request-activation';
+        $projectSlug = env('LICENSING_PROJECT_SLUG', strtolower(basename(base_path())));
+        $payload = json_encode([
+            'project_slug' => $projectSlug,
+            'buyer_name' => $buyerName,
+            'phone_number' => $phone ?: null,
+            'type' => 'local',
+            'hwid' => HardwareFingerprint::get(),
+            'domain' => $request->getHost(),
+            'hostname' => (string) gethostname(),
+        ]);
+        $opts = [
+            'http' => ['method' => 'POST', 'header' => "Content-Type: application/json\r\nAccept: application/json\r\n", 'content' => $payload, 'timeout' => 10, 'ignore_errors' => true],
+            'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
+        ];
+        $res = @file_get_contents($apiUrl, false, stream_context_create($opts));
+        if ($res === false) {
+            return response()->json(['status' => 'error', 'message' => 'تعذر الاتصال بخادم التراخيص ('.$serverUrl.').'], 503);
+        }
+        $code = 200;
+        if (isset($http_response_header)) {
+            foreach ($http_response_header as $hdr) {
+                if (preg_match('/^HTTP\/\d+\.\d+\s+(\d+)/i', $hdr, $m)) { $code = (int) $m[1]; break; }
+            }
+        }
+        return response()->json(json_decode($res, true) ?: ['status' => 'error', 'message' => 'استجابة غير صالحة من السيرفر.'], $code);
+    }
+
+    public function checkActivationRequest(Request $request)
+    {
+        $serverUrl = env('LICENSING_SERVER_URL', 'https://license.apps-store.net');
+        $projectSlug = env('LICENSING_PROJECT_SLUG', strtolower(basename(base_path())));
+        $apiUrl = rtrim($serverUrl, '/').'/api/license/request-status?'.http_build_query([
+            'request_id' => $request->query('request_id'),
+            'project_slug' => $projectSlug,
+            'hwid' => HardwareFingerprint::get(),
+        ]);
+        $opts = [
+            'http' => ['method' => 'GET', 'header' => "Accept: application/json\r\n", 'timeout' => 8, 'ignore_errors' => true],
+            'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
+        ];
+        $res = @file_get_contents($apiUrl, false, stream_context_create($opts));
+        if ($res === false) {
+            return response()->json(['status' => 'unreachable', 'message' => 'تعذر الاتصال بخادم التراخيص.'], 503);
+        }
+        $data = json_decode($res, true);
+        if (! is_array($data)) {
+            return response()->json(['status' => 'error', 'message' => 'استجابة غير صالحة.'], 502);
+        }
+        if (($data['status'] ?? '') === 'approved' && ! empty($data['license_file_content'])) {
+            if (LicensingService::activate($data['license_file_content'])) {
+                return response()->json(['status' => 'activated', 'message' => 'تمت الموافقة وتفعيل النظام تلقائياً بنجاح!']);
+            }
+            $check = LicensingService::check();
+            return response()->json(['status' => 'error', 'message' => $check['message'] ?? 'فشل التفعيل بالمفتاح العام.'], 422);
+        }
+        return response()->json($data);
+    }
+
     public function reset(Request $request)
     {
         $check = LicensingService::check();
